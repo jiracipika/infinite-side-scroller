@@ -86,6 +86,7 @@
   width: 47%;
   height: 91%;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: end center;
   z-index: 1;
 }
@@ -200,6 +201,9 @@
 
 .modeGrid button:global(.dash-mode-card-v2) {
   --mode-accent: var(--dv-muted);
+  display: grid;
+  align-content: start;
+  justify-items: start;
   min-height: 84px;
   padding: 9px 22px 9px 10px;
   border: 1px solid var(--dv-stroke);
@@ -230,6 +234,7 @@
 
 .modeGrid button:global(.dash-mode-card-v2) small {
   padding: 0;
+  margin-bottom: 5px;
   background: none;
   color: var(--dv-muted);
   font-size: 12px;
@@ -321,7 +326,7 @@
 .roster button:hover { border-color: var(--dv-muted); }
 .roster button[aria-pressed="true"] { border-color: var(--dv-violet); background-color: var(--dv-raised); }
 .roster button[data-equipped] { border-bottom: 2px solid var(--dv-action); }
-.roster button small { align-self: center; color: var(--dv-muted); font-size: 12px; line-height: 1.15; }
+.roster button small { margin-inline: auto; align-self: center; color: var(--dv-muted); font-size: 12px; line-height: 1.15; }
 .roster button[data-equipped] small { color: var(--dv-action); }
 
 .shell :global(.dash-expand-panel) { grid-column: 1 / -1; scroll-margin-top: 16px; }
@@ -348,6 +353,11 @@
   .heroLinks button { flex: 1; }
   .heroLinks button, .motionPreview button, .styleOptions button, .unlockButton, .controlsDisclosure summary { min-height: 44px; }
   .shell .roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) and (min-height: 701px) and (max-height: 760px) {
+  .shell :global(.dash-menu-stage-v2) { grid-template-rows: min-content 1fr; }
+  .heroScene { min-height: 268px; padding-block: 22px; }
 }
 
 /* Short desktop — the 16:10 Arcade embed (1280x630). All eight destination
