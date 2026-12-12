@@ -403,8 +403,7 @@ export class Player {
     // characters. The actual enemy collision is resolved by the engine each
     // frame while meleeActive is true; here we only arm the swing.
     if (this.meleeEnabled) {
-      const wantMelee = input.isPressed("KeyC") || input.isPressed("KeyJ") ||
-        input.isDown("KeyC") || input.isDown("KeyJ");
+      const wantMelee = input.isPressed("KeyC") || input.isDown("KeyC");
       if (wantMelee && this.meleeCooldown <= 0 && !this.meleeActive) {
         this.meleeActive = true;
         this.meleeTimer = this.meleeMaxDuration;

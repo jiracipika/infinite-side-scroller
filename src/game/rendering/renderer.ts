@@ -7,7 +7,7 @@ import { Camera } from "../engine/camera";
 import { Chunk, CHUNK_WIDTH } from "../world/chunk";
 import { Player } from "../entities/player";
 import { getCharacterById } from "../data/characters";
-import { drawCharacterArt } from "./character-art";
+import { drawRunner } from "./runner";
 import { advanceCharacterMotion, createCharacterMotion, type CharacterMotionState } from "./character-motion";
 import { Particle } from "../entities/particles";
 import {
@@ -372,7 +372,7 @@ export class GameRenderer {
     ctx.translate(screen.x + w / 2, sy);
     ctx.scale(player.facingRight ? 1 : -1, 1);
     ctx.translate(-w / 2, 0);
-    drawCharacterArt(ctx, char, w, h, motion.pose);
+    drawRunner(ctx, char, w, h, motion.pose);
     // The ninja's blade now belongs to the same articulated hand as every
     // other prop. A second renderer-only sword used to float above that hand.
 

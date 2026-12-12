@@ -27,6 +27,14 @@ export interface InputOptions {
   autoRun?: boolean;
 }
 
+const aliases: Readonly<Record<string, readonly string[]>> = {
+  KeyX: ['KeyQ', 'KeyK', 'ShiftRight', 'ShiftLeft'],
+  KeyZ: ['KeyJ', 'KeyE'],
+  KeyC: ['KeyN'],
+  KeyV: ['KeyM'],
+  KeyF: ['ArrowDown', 'KeyL'],
+};
+
 export class InputManager {
   private keys = new Set<string>();
   private prevKeys = new Set<string>();
@@ -284,13 +292,12 @@ export class InputManager {
   }
 
   private acceptsKey(code: string): boolean {
-    // Melee keys are always accepted regardless of keyboard scheme.
-    if (code === 'KeyC' || code === 'KeyN' || code === 'KeyV') return true;
+
     if (this.keyboardScheme === 'all') return true;
     if (this.keyboardScheme === 'wasd') {
-      return ['KeyA', 'KeyD', 'KeyW', 'KeyE', 'KeyQ', 'KeyF'].includes(code);
+      return ['KeyA', 'KeyD', 'KeyW', 'KeyE', 'KeyQ', 'KeyF', 'KeyC', 'KeyV', 'Space', 'ShiftLeft'].includes(code);
     }
-    return ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK', 'KeyL', 'ShiftRight'].includes(code);
+    return ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK', 'KeyL', 'ShiftRight', 'KeyN', 'KeyM'].includes(code);
   }
 
   /**
@@ -332,6 +339,7 @@ export class InputManager {
   /** Check if a key or virtual button is currently held down */
   isDown(code: string): boolean {
     if (this.acceptsKey(code) && this.keys.has(code)) return true;
+    if (aliases[code]?.some(key => this.keys.has(key))) return true;
     const gamepad = this.getGamepad();
     // Map touch and controller actions to their keyboard equivalents.
     if (code === 'ArrowLeft' || code === 'KeyA') return this.touchLeft || gamepad.left;
@@ -355,22 +363,9 @@ export class InputManager {
     // displays, hit-stop) — the prevKeys diff alone misses both.
     if (this.acceptsKey(code) && this.pressedLatch.has(code)) return true;
     const gamepad = this.getGamepad();
-    if (code === 'KeyX') {
-      if (this.acceptsKey('KeyQ') && this.keys.has('KeyQ') && !this.prevKeys.has('KeyQ')) return true;
-      if (this.acceptsKey('KeyK') && this.keys.has('KeyK') && !this.prevKeys.has('KeyK')) return true;
-    }
-    if (code === 'ShiftLeft' && this.acceptsKey('ShiftRight') && this.keys.has('ShiftRight') && !this.prevKeys.has('ShiftRight')) {
-      return true;
-    }
-    if (code === 'KeyZ' && this.acceptsKey('KeyJ') && this.keys.has('KeyJ') && !this.prevKeys.has('KeyJ')) {
-      return true;
-    }
-    // Melee attack — KeyC is the primary melee key. KeyJ is an alternate when
-    // the scheme is 'arrows' (where KeyJ already maps to attack). KeyN is a
-    // secondary alternate for layouts that prefer it.
+    // Keydown filters the split-screen scheme before recording a latch.
+    if (aliases[code]?.some(key => this.pressedLatch.has(key))) return true;
     if (code === 'KeyC') {
-      if (this.acceptsKey('KeyC') && this.keys.has('KeyC') && !this.prevKeys.has('KeyC')) return true;
-      if (this.acceptsKey('KeyN') && this.keys.has('KeyN') && !this.prevKeys.has('KeyN')) return true;
       if (this.touchMeleePressed || this.touchMeleePressedLatch) return true;
       if (gamepad.melee && !this.prevGamepad.melee) return true;
       if (this.gamepadPressedLatch.melee) return true;
@@ -379,8 +374,6 @@ export class InputManager {
     if (code === 'KeyV' && (gamepad.special && !this.prevGamepad.special)) return true;
     if (code === 'KeyV' && this.gamepadPressedLatch.special) return true;
     if (code === 'KeyF') {
-      if (this.acceptsKey('ArrowDown') && this.keys.has('ArrowDown') && !this.prevKeys.has('ArrowDown')) return true;
-      if (this.acceptsKey('KeyL') && this.keys.has('KeyL') && !this.prevKeys.has('KeyL')) return true;
       if (this.touchCarryPressed || this.touchCarryPressedLatch) return true;
       if (gamepad.carry && !this.prevGamepad.carry) return true;
       if (this.gamepadPressedLatch.carry) return true;
@@ -414,13 +407,7 @@ export class InputManager {
 
   /** Check if attack is held */
   isAttackDown(): boolean {
-    return (
-      this.autoAttack
-      || (this.acceptsKey('KeyE') && this.keys.has('KeyE'))
-      || (this.acceptsKey('KeyJ') && this.keys.has('KeyJ'))
-      || this.touchAttack
-      || this.getGamepad().attack
-    );
+    return this.isDown('KeyZ');
   }
 
   /**
@@ -487,17 +474,8 @@ export class InputManager {
 
     const jumpPressed = this.isDown('Space') || this.isDown('ArrowUp') || this.isDown('KeyW');
     const attackPressed = this.isAttackDown();
-    const dashPressed = (
-      this.isDown('KeyX')
-      || (this.acceptsKey('KeyQ') && this.keys.has('KeyQ'))
-      || (this.acceptsKey('KeyK') && this.keys.has('KeyK'))
-      || (this.acceptsKey('ShiftRight') && this.keys.has('ShiftRight'))
-    );
+    const dashPressed = this.isDown('KeyX');
     const carryPressed = this.isDown('KeyF');
-    const carryAltPressed = (
-      (this.acceptsKey('ArrowDown') && this.keys.has('ArrowDown'))
-      || (this.acceptsKey('KeyL') && this.keys.has('KeyL'))
-    );
 
     return {
       seq,
@@ -507,7 +485,7 @@ export class InputManager {
       jumpPressed,
       attackPressed,
       dashPressed,
-      carryPressed: carryPressed || carryAltPressed,
+      carryPressed,
     };
   }
 }

@@ -127,3 +127,19 @@ describe('InputManager focus safety', () => {
     assert.equal(input.isDown('ArrowLeft'), false);
   });
 });
+it('keeps quick alternate taps for one step and isolates split keyboards', () => {
+  const left = new InputManager({keyboardScheme:'wasd'});
+  const right = new InputManager({keyboardScheme:'arrows'});
+  for (const [code, action] of [['KeyK','KeyX'], ['KeyN','KeyC'], ['KeyJ','KeyZ'], ['KeyM','KeyV'], ['KeyL','KeyF']]) {
+    dispatchWithProperties(testWindow,'keydown',{code});
+    assert.equal(right.isDown(action), true);
+    dispatchWithProperties(testWindow,'keyup',{code});
+    right.endFrame();
+    assert.equal(right.isPressed(action), true);
+    assert.equal(left.isPressed(action), false);
+    right.endUpdate();
+    assert.equal(right.isPressed(action), false);
+  }
+  left.destroy();
+  right.destroy();
+});

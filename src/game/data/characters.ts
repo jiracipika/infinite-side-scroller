@@ -21,7 +21,7 @@ export interface CharacterDef {
   knockbackResistance?: number;
   /**
    * Whether this character has a melee weapon (sword / blade). When true,
-   * KeyC / KeyJ triggers a close-range slash arc in front of the player.
+   * KeyC / KeyN triggers a close-range slash arc in front of the player.
    * Knight, ninja, tank, and cyborg carry blades; mage, ranger, spirit, and
    * healer rely on ranged attacks only.
    */

@@ -428,3 +428,19 @@
 
 /* Match the painted cast's dark outline and violet rim without skewing text. */
 .panel { background: #211c2f; border-color: #9570ff77; border-radius: 5px; clip-path: none; box-shadow: inset 0 1px #cfb6e52b,0 3px #100e19aa; }
+
+.healthBar {
+  display: block;
+  width: clamp(42px, 8vw, 86px);
+  height: 8px;
+  background: #514360;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.healthBar > span {
+  display: block;
+  height: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .healthBar > span { transition: width 140ms ease-out; }
+}

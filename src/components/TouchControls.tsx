@@ -107,6 +107,7 @@ const TouchControls: FC<TouchControlsProps> = ({
     window.addEventListener('pagehide', releaseAll);
     document.addEventListener('visibilitychange', releaseOnHidden);
     return () => {
+      releaseAll();
       window.removeEventListener('blur', releaseAll);
       window.removeEventListener('pagehide', releaseAll);
       document.removeEventListener('visibilitychange', releaseOnHidden);
@@ -115,7 +116,11 @@ const TouchControls: FC<TouchControlsProps> = ({
 
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   useEffect(() => {
-    setIsTouchDevice(window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+    const coarse = window.matchMedia('(any-pointer: coarse)');
+    const update = () => setIsTouchDevice(coarse.matches || navigator.maxTouchPoints > 0);
+    update();
+    coarse.addEventListener?.('change', update);
+    return () => coarse.removeEventListener?.('change', update);
   }, []);
 
   if (!isTouchDevice && !forceVisible) return null;
@@ -304,7 +309,7 @@ interface MovementPadProps {
 }
 
 const MovementPad: FC<MovementPadProps> = ({ direction, onDirectionChange, controlSize, compact }) => {
-  const activePointerRef = useRef<number | null>(null);
+  const activePointerRef = useControlPointer();
   const height = resolveTouchButtonDimension(compact ? 'md' : 'lg', controlSize, compact);
   const width = Math.round(height * 2.15);
 
@@ -317,6 +322,7 @@ const MovementPad: FC<MovementPadProps> = ({ direction, onDirectionChange, contr
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+    if (activePointerRef.current !== null) return;
     activePointerRef.current = e.pointerId;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     updateFromPointer(e);
@@ -411,7 +417,7 @@ const TINTS = {
 const TouchBtn: FC<TouchBtnProps> = ({
   active, onStart, onEnd, size, controlSize, compact, tint, children, 'aria-label': ariaLabel,
 }) => {
-  const activePointerRef = useRef<number | null>(null);
+  const activePointerRef = useControlPointer();
   const dim = resolveTouchButtonDimension(size, controlSize, compact);
   const t = TINTS[tint ?? 'none'];
 
@@ -419,6 +425,7 @@ const TouchBtn: FC<TouchBtnProps> = ({
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+    if (activePointerRef.current !== null) return;
     activePointerRef.current = e.pointerId;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     onStart();
@@ -510,3 +517,21 @@ const PauseIcon: FC = () => (
     <rect x="14" y="5" width="4" height="14" rx="1" />
   </svg>
 );
+
+// A backgrounded tab can lose capture without a final pointer event.
+function useControlPointer() {
+  const owner = useRef<number | null>(null);
+  useEffect(() => {
+    const reset = () => { owner.current = null; };
+    const onVisibility = () => { if (document.hidden) reset(); };
+    window.addEventListener('blur', reset);
+    window.addEventListener('pagehide', reset);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('blur', reset);
+      window.removeEventListener('pagehide', reset);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+  return owner;
+}

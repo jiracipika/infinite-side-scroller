@@ -76,6 +76,23 @@ From the main menu:
 
 Progression is stored locally on-device.
 
+## Keyboard controls
+
+Solo accepts either column. In local split-screen each column controls one runner.
+
+| Action | Player 1 | Player 2 |
+| --- | --- | --- |
+| Move | A / D | Left / Right |
+| Jump | Space or W | Up |
+| Dash | Left Shift or Q | Right Shift or K |
+| Shoot | E | J |
+| Melee (supported heroes) | C | N |
+| Special | V | M |
+| Carry teammate | F | Down or L |
+
+Solo also supports Z to shoot and X to dash. The default detailed portraits use
+compact in-run sprites. Explicit Pixel and Ink choices keep their own sprites.
+
 ## Mobile controls
 
 Touch controls use pointer capture so held actions release reliably when a finger

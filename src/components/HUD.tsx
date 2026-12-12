@@ -118,24 +118,21 @@ const HUD: FC<Props> = ({ stats, settings }) => {
 
           {/* ── Left cluster: Hearts + Coins + Lives + Power-ups ── */}
           <div className={styles.cluster} style={{ animation: 'fadeSlideUp 0.4s ease both' }}>
-            {/* Hearts — coral danger panel */}
+            {/* Health bar */}
             <div
               className={styles.heartsPanel}
               aria-label={`Health: ${filledHearts} of ${totalHearts} hearts${isLowHealth ? ', low health' : ''}`}
               role="status"
             >
-              {Array.from({ length: totalHearts }).map((_, i) => (
-                <HeartIcon
-                  key={i}
-                  filled={i < filledHearts}
-                  pulsing={isLowHealth && i < filledHearts}
-                />
-              ))}
+              <span aria-hidden="true" style={{fontSize: 11, fontWeight: 700}}>HP {filledHearts}/{totalHearts}</span>
+              <span aria-hidden="true" className={styles.healthBar}>
+                <span style={{width: `${Math.min(100, filledHearts / totalHearts * 100)}%`, background: isLowHealth ? '#ff443d' : INK.coral}} />
+              </span>
             </div>
 
             {/* Coins — lime progression panel */}
             <div className={styles.coinsPanel} style={{ gap: 5 }} aria-label={`${stats.coins} coins`}>
-              <CoinIcon />
+              <span aria-hidden="true" className={styles.labelLime} style={{fontSize: 10}}>COINS</span>
               <span
                 aria-hidden="true"
                 className={styles.labelLime}
@@ -149,7 +146,7 @@ const HUD: FC<Props> = ({ stats, settings }) => {
             {stats.lives > 2 && (
               <div className={styles.livesPanel} style={{ gap: 4 }} aria-label={`${stats.lives - 2} extra lives`}>
                 <span aria-hidden="true" className={styles.livesText} style={{ fontSize: 13 }}>
-                  <HeartIcon filled pulsing={false} />+{stats.lives - 2}
+                  LIFE +{stats.lives - 2}
                 </span>
               </div>
             )}
@@ -228,7 +225,7 @@ const HUD: FC<Props> = ({ stats, settings }) => {
                 aria-label={`${stats.specialName}: ${specialActive ? 'active' : `${Math.ceil(stats.specialCooldownRemaining ?? 0)} seconds until ready`}`}
               >
                 <div className={styles.specialHeader}>
-                  <span className={styles.specialName}><Icon name="sparkle" size={11} />{stats.specialName}</span>
+                  <span className={styles.specialName}>{stats.specialName}</span>
                   <span className={specialActive ? styles.specialTimeActive : styles.specialTime}>
                     {specialActive ? 'NOW' : `${Math.ceil(stats.specialCooldownRemaining ?? 0)}s`}
                   </span>
@@ -409,33 +406,6 @@ const PowerUpPill: FC<{
     </div>
   );
 };
-
-const HeartIcon: FC<{ filled: boolean; pulsing: boolean }> = ({ filled, pulsing }) => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill={filled ? INK.coral : 'rgba(244, 242, 237, 0.22)'}
-    aria-hidden="true"
-    style={
-      pulsing
-        ? {
-            animation: 'heartBeat 1s ease-in-out infinite',
-            filter: 'drop-shadow(0 0 4px rgba(255,113,102,0.6))',
-          }
-        : filled
-          ? { filter: 'drop-shadow(0 0 2px rgba(255,113,102,0.42))' }
-          : undefined
-    }
-  >
-    <path d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z" />
-  </svg>
-);
-
-/** Coin readout — the lime progression mark beside the count. */
-const CoinIcon: FC = () => <Icon name="coins" size={13} style={{ color: INK.lime }} />;
-
-/* ── FPS / frame-time readout ────────────────────────────────── */
 
 const FPS_COLORS: Record<'good' | 'ok' | 'bad', string> = {
   good: styles.fpsGood,

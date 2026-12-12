@@ -32,7 +32,7 @@ import {
   useParticleBurst,
   useScreenShake,
 } from '../components/ParticleBurst';
-import { AnimatedScore, AnimatedHeart, AnimatedHealthBar } from '../components/AnimatedUI';
+import { AnimatedScore, AnimatedHealthBar } from '../components/AnimatedUI';
 import { PressableScale } from '../components/PressableScale';
 import { SettingsSheet } from '../components/SettingsSheet';
 import { LeaderboardSheet } from '../components/LeaderboardSheet';
@@ -515,6 +515,8 @@ const TouchControls: React.FC<{
           : { right: insets.right + 16 },
       ]}>
         <Pressable
+          hitSlop={5}
+          unstable_pressDelay={0}
           onPressIn={() => handleTouchStart('dash-press')}
           onPressOut={() => handleTouchEnd('dash-press')}
           onTouchCancel={() => handleTouchEnd('dash-press')}
@@ -530,6 +532,8 @@ const TouchControls: React.FC<{
           <Text style={styles.actionLabel}>Slide</Text>
         </Pressable>
         <Pressable
+          hitSlop={5}
+          unstable_pressDelay={0}
           onPressIn={() => handleTouchStart('jump-press')}
           onPressOut={() => handleTouchEnd('jump-press')}
           onTouchCancel={() => handleTouchEnd('jump-press')}
@@ -558,7 +562,7 @@ const HUD: React.FC<{
   showFPS: boolean;
   hapticsEnabled: boolean;
 }> = ({ stats, onPause, showFPS, hapticsEnabled }) => {
-  const hearts = Array.from({ length: stats.maxHealth }).map((_, i) => i);
+
 
   return (
     <SafeAreaView style={styles.hudContainer} edges={['top', 'left', 'right']} pointerEvents="box-none">
@@ -576,21 +580,10 @@ const HUD: React.FC<{
               width={90}
               height={6}
             />
-            {/* Heart icons with pulse on damage */}
-            <View style={styles.heartsRow}>
-              {hearts.map(i => (
-                <AnimatedHeart
-                  key={i}
-                  filled={i < stats.health}
-                  size={14}
-                  color="#f87171"
-                  emptyColor="rgba(255,255,255,0.15)"
-                />
-              ))}
-            </View>
+            <Text style={styles.hpText}>HP {stats.health}/{stats.maxHealth}</Text>
           </View>
           <View style={styles.hudBadge} accessible accessibilityLabel={`${stats.coins} coins`}>
-            <Text style={styles.coinDot}>●</Text>
+            <Text style={styles.coinDot}>COINS</Text>
             <Text style={styles.coinCount}>{stats.coins}</Text>
           </View>
           {stats.powerUps.length > 0 && (
@@ -978,7 +971,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  heartsRow: { flexDirection: 'row', gap: 2, marginTop: 4 },
+  hpText: { color: '#fff', fontSize: 11, fontWeight: '700', marginTop: 3 },
   coinDot: { fontSize: 10, color: '#facc15' },
   coinCount: { fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
   powerUps: { flexDirection: 'row', gap: 4 },
