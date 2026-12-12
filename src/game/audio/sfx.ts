@@ -1,3 +1,4 @@
+import { signatureFor } from '../data/signatures';
 /**
  * Procedural SFX engine — zero-asset sound effects via the Web Audio API.
  *
@@ -24,6 +25,7 @@ export function landingGainScale(intensity: number): number {
 }
 
 export type SfxName =
+  | "shot" | "melee" | "special"
   | "jump"
   | "land"
   | "coin"
@@ -42,6 +44,7 @@ export type SfxName =
 
 const MIN_REPEAT_INTERVAL: Partial<Record<SfxName, number>> = {
   coin: 35, // ms — allows fast pickups but caps stacking
+  shot: 65, melee: 75, special: 180,
   jump: 50,
   doubleJump: 60,
   land: 60,
@@ -120,7 +123,7 @@ export class SfxEngine {
     return this.ctx !== null && this.ctx.state === "running";
   }
 
-  play(name: SfxName, gainScale: number = 1): void {
+  play(name: SfxName, gainScale: number = 1, hero = "knight"): void {
     if (!this._enabled || this._sfxVolume <= 0) return;
     if (!this.ensureContext()) return;
 
@@ -141,11 +144,12 @@ export class SfxEngine {
     this.gainScale = Math.max(0.2, Math.min(1.5, gainScale));
     try {
       switch (name) {
+      case "shot":
+      case "melee":
+      case "special":
       case "jump":
-        this.playJump();
-        break;
       case "doubleJump":
-        this.playDoubleJump();
+        this.voice(actionTones(hero, name));
         break;
       case "land":
         this.playLand();
@@ -324,25 +328,6 @@ export class SfxEngine {
 
   // ── Individual SFX ──────────────────────────────────────────
 
-  private playJump(): void {
-    this.voice({
-      type: "square",
-      startFreq: 280,
-      endFreq: 560,
-      duration: 0.12,
-      attack: 0.005,
-      gain: 0.18,
-    });
-  }
-
-  /** Double jump: a brighter two-tone chirp, clearly not the ground jump. */
-  private playDoubleJump(): void {
-    this.voice([
-      { type: "square", startFreq: 420, endFreq: 840, duration: 0.09, attack: 0.004, gain: 0.14 },
-      { type: "square", startFreq: 620, endFreq: 1100, duration: 0.11, attack: 0.004, gain: 0.12 },
-    ]);
-  }
-
   private playLand(): void {
     this.voice(
       {
@@ -489,4 +474,23 @@ interface ToneConfig {
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+
+type Action = 'jump' | 'doubleJump' | 'shot' | 'melee' | 'special';
+
+export function actionTones(hero: string, action: Action): ToneConfig[] {
+  const { pitch, wave, lift, reach } = signatureFor(hero);
+  const tone = (from: number, to: number, duration: number, type = wave, gain = .11): ToneConfig => ({
+    type, startFreq: pitch * from, endFreq: pitch * to, duration,
+    attack: Math.min(.012, duration / 10), gain: type === 'square' || type === 'sawtooth' ? gain * .56 : gain,
+  });
+  const rise = 1.56 + lift * .13;
+  switch (action) {
+    case 'jump': return [tone(.85, rise, .19 - lift * .016), tone(.5, .8, .074, 'sine', .06)];
+    case 'doubleJump': return [tone(1.25, rise * 1.25, .11), tone(1.5, 2.5, .16, 'sine', .065)];
+    case 'shot': return [tone(2.1, .72, .055 + reach * .006), tone(1, .48, .068, 'triangle', .055)];
+    case 'melee': return [tone(1.3, .28, .095 + reach * .009), tone(.65, .23, .12, 'sine', .14)];
+    case 'special': return [tone(.5, 1, .38), tone(1, 1.5, .44, 'triangle'), tone(1.5, 2, .56, 'sine', .08)];
+  }
 }

@@ -157,6 +157,7 @@ export class Player {
 
   // Projectiles
   projectiles: PlayerProjectile[] = [];
+  shotSequence = 0;
   private shootCooldown = 0;
   /** Drawing-only recoil/casting timer; does not gate projectile gameplay. */
   private rangedPoseTimer = 0;
@@ -448,6 +449,7 @@ export class Player {
         pierce: shot.pierce,
         isMagicBolt: shot.isMagicBolt,
       });
+      this.shotSequence++;
       this.shootCooldown = shot.cooldown;
       this.rangedPoseTimer = 0.24;
     }

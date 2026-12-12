@@ -1,14 +1,8 @@
 /**
  * Procedural music engine — zero-asset background music via the Web Audio API.
  *
- * Layered generative soundtrack that grows from moody to FULL 8-BIT ANTHEM
- * as the run heats up: a warm pad chords progression (Am–F–C–G), a bass that
- * switches from sine pulses to a driving square walk, a pentatonic arpeggio,
- * a COMPOSED square-wave lead melody (the 8-bit hook), kick/snare/hat drums,
- * and a tempo that ramps 120 → ~158 BPM with intensity. All sounds are
- * synthesised at runtime with oscillators and gain envelopes, so there are
- * no audio files to download.
- *
+ * “Afterglow Relay” — a music-box menu and a syncopated arcade run.
+ * The two arrangements share a harmonic clock for seamless starts.
  * The engine is SSR-safe (guards every access to AudioContext) and lazily
  * creates its context on first use, which satisfies browser autoplay policies
  * when started from a user gesture. It owns a dedicated AudioContext separate
@@ -21,7 +15,7 @@
  *   lead       — intensity > 0.45 (authored square melody, the hype hook)
  *   snare      — intensity > 0.5 (backbeat on 2 and 4)
  *   kick       — intensity > 0.55 (downbeats)
- *   arpeggio   — intensity > 0.35 (probability scales up to ~0.85)
+ *   arpeggio   — interlocking offbeats throughout the run
  *   hi-hat     — intensity > 0.7 (off-eighths)
  *
  * The track is a 16-bar SONG FORM — 8-bar verse (the authored hook), a
@@ -40,16 +34,16 @@
 interface ProgressionChord {
   bassMidi: number;
   padMidis: [number, number, number];
-  /** Pentatonic-leaning pool the arpeggio random-walks through. */
+  /** Chord colour pool for the repeating pluck patterns. */
   scaleMidis: number[];
 }
 
 /** i – VI – III – VII in A minor — moody but resolute. */
 const PROGRESSION: ProgressionChord[] = [
-  { bassMidi: 45, padMidis: [57, 60, 64], scaleMidis: [57, 60, 62, 64, 67, 69, 72, 76] }, // Am
-  { bassMidi: 41, padMidis: [53, 57, 60], scaleMidis: [53, 57, 60, 64, 65, 69, 72, 77] }, // F
-  { bassMidi: 48, padMidis: [55, 60, 64], scaleMidis: [55, 60, 64, 67, 72, 76, 79, 84] }, // C
-  { bassMidi: 43, padMidis: [55, 59, 62], scaleMidis: [55, 59, 62, 67, 71, 74, 79, 83] }, // G
+  { bassMidi: 45, padMidis: [60, 64, 71], scaleMidis: [57, 60, 62, 64, 67, 69, 72, 76] }, // Am
+  { bassMidi: 41, padMidis: [57, 60, 64], scaleMidis: [53, 57, 60, 64, 65, 69, 72, 77] }, // F
+  { bassMidi: 48, padMidis: [55, 62, 64], scaleMidis: [55, 60, 64, 67, 72, 76, 79, 84] }, // C
+  { bassMidi: 43, padMidis: [59, 62, 69], scaleMidis: [55, 59, 62, 67, 71, 74, 79, 83] }, // G
 ];
 
 /**
@@ -59,14 +53,14 @@ const PROGRESSION: ProgressionChord[] = [
  * for the hype peak. Chord tones on the strong eighths, rests on the off.
  */
 const LEAD_MELODY: number[][] = [
-  [69, 0, 72, 76, 0, 72, 69, 67], // Am
-  [65, 0, 69, 72, 0, 69, 65, 64], // F
-  [64, 0, 67, 72, 0, 76, 72, 67], // C
-  [62, 0, 67, 71, 0, 74, 71, 67], // G
-  [81, 79, 76, 79, 81, 0, 84, 81], // Am (answer, octave up)
-  [77, 76, 72, 76, 77, 0, 81, 77], // F
-  [76, 72, 67, 72, 76, 0, 79, 84], // C
-  [74, 71, 67, 71, 74, 0, 74, 79], // G
+  [69, 0, 76, 0, 71, 72, 0, 67],
+  [65, 0, 72, 0, 69, 0, 64, 65],
+  [64, 67, 0, 74, 0, 72, 0, 67],
+  [62, 0, 69, 71, 0, 74, 0, 76],
+  [81, 0, 76, 79, 0, 71, 72, 0],
+  [77, 0, 72, 76, 0, 69, 0, 72],
+  [76, 74, 0, 67, 72, 0, 79, 0],
+  [74, 0, 71, 0, 69, 67, 0, 0],
 ];
 
 /**
@@ -74,10 +68,10 @@ const LEAD_MELODY: number[][] = [
  * then the E chord drags it back down the dominant to hand off to the verse.
  */
 const BRIDGE_MELODY: number[][] = [
-  [65, 0, 69, 72, 74, 72, 69, 65], // F
-  [67, 0, 71, 74, 76, 74, 71, 67], // G
-  [69, 72, 76, 0, 81, 0, 76, 72], // Am (the peak)
-  [76, 0, 80, 76, 74, 71, 68, 0], // E (dominant descent)
+  [65, 0, 0, 69, 72, 0, 76, 0],
+  [67, 0, 71, 0, 74, 0, 0, 79],
+  [81, 0, 0, 76, 79, 0, 72, 71],
+  [68, 0, 71, 76, 0, 64, 0, 0],
 ];
 
 /**
@@ -86,11 +80,20 @@ const BRIDGE_MELODY: number[][] = [
  * harmonic minor for a proper dominant-edge resolve.
  */
 const BRIDGE_PROGRESSION: ProgressionChord[] = [
-  { bassMidi: 41, padMidis: [53, 57, 60], scaleMidis: [53, 57, 60, 65, 69, 72, 77] }, // F
-  { bassMidi: 43, padMidis: [55, 59, 62], scaleMidis: [55, 59, 62, 67, 71, 74, 79] }, // G
-  { bassMidi: 45, padMidis: [57, 60, 64], scaleMidis: [57, 60, 64, 69, 72, 76, 81] }, // Am
+  { bassMidi: 41, padMidis: [57, 60, 64], scaleMidis: [53, 57, 60, 65, 69, 72, 77] }, // F
+  { bassMidi: 43, padMidis: [59, 62, 69], scaleMidis: [55, 59, 62, 67, 71, 74, 79] }, // G
+  { bassMidi: 45, padMidis: [60, 64, 71], scaleMidis: [57, 60, 64, 69, 72, 76, 81] }, // Am
   { bassMidi: 40, padMidis: [56, 59, 64], scaleMidis: [56, 59, 64, 68, 71, 76, 80] }, // E
 ];
+
+const MENU_BELLS = [
+  [64, 0, 71, 72, 0, 0, 69, 0],
+  [60, 0, 0, 64, 0, 69, 0, 0],
+  [67, 0, 74, 76, 0, 0, 72, 0],
+  [62, 0, 0, 69, 0, 67, 0, 0],
+];
+const CALL = [2, -1, 4, 5, -1, 3, -1, 1];
+const ANSWER = [3, -1, -1, 5, 4, -1, 2, -1];
 
 const midiToHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
@@ -180,8 +183,7 @@ export class MusicEngine {
   private schedulerId: number | null = null;
   private nextNoteTime = 0;
   private eighthIndex = 0;
-  /** Random-walk cursor into the current chord's scale pool. */
-  private arpStep = 0;
+
 
   get masterVolume(): number {
     return this._masterVolume;
@@ -197,6 +199,7 @@ export class MusicEngine {
 
   /** Eighth-note duration shrinks as intensity rises — the track speeds up. */
   private eighthDuration(): number {
+    if (this._scene === "menu") return .32;
     return EIGHTH_SLOW_SEC - (EIGHTH_SLOW_SEC - EIGHTH_FAST_SEC) * this._intensity;
   }
 
@@ -419,18 +422,21 @@ export class MusicEngine {
       this.bass(midiToHz(next.bassMidi), t, eighth * 0.7, 0.55, true);
     }
 
-    // Arpeggio pluck — probability and brightness scale with intensity.
-    if (intensity > 0.35) {
-      const probability = Math.min(0.85, 0.3 + intensity * 0.55);
-      if (Math.random() < probability) {
-        this.arpStep = clampInt(
-          this.arpStep + (Math.random() < 0.5 ? -1 : 1),
-          0,
-          chord.scaleMidis.length - 1,
-        );
-        const midi = chord.scaleMidis[this.arpStep] + (intensity > 0.7 ? 12 : 0);
-        this.pluck(midiToHz(midi), t, 0.07 + intensity * 0.05);
+    // A sparse, lower-register call and response under the menus.
+    if (this._scene === "menu") {
+      const note = bar % FORM_BARS >= BRIDGE_START && bar % FORM_BARS < A2_START
+        ? slot.melodyBar[pos] && slot.melodyBar[pos] - 12 : MENU_BELLS[bar % 4][pos];
+      if (note) {
+        this.pluck(midiToHz(note), t, .089);
+        this.pluck(midiToHz(note + 12), t + eighth * .75, .021);
       }
+      return;
+    }
+
+    // Keep an audible motif even on a short run, before the lead enters.
+    const step = (bar % 2 ? ANSWER : CALL)[pos];
+    if (step >= 0 && (intensity <= .45 || !slot.melodyBar[pos])) {
+      this.pluck(midiToHz(chord.scaleMidis[step]), t, .082);
     }
 
     // The composed square-wave hook — the 8-bit anthem rides on top once
@@ -438,7 +444,7 @@ export class MusicEngine {
     if (intensity > 0.45) {
       const midi = slot.melodyBar[pos];
       if (midi > 0) {
-        this.lead(midiToHz(midi), t, eighth * 0.92, 0.4 + intensity * 0.6);
+        this.lead(midiToHz(midi), t, eighth * (slot.melodyBar[pos + 1] === 0 ? 1.6 : .82), .36 + intensity * .5);
       }
     }
 
@@ -516,8 +522,8 @@ export class MusicEngine {
       osc.start(t);
       osc.stop(t + duration + 0.02);
     };
-    voice(freq, 0.045 * gainScale);
-    voice(freq / 2, 0.02 * gainScale);
+    voice(freq, 0.034 * gainScale);
+    voice(freq / 2, 0.016 * gainScale);
   }
 
   /** Kick: a fast sine pitch-drop on the downbeats, pumping the pad bus. */
@@ -652,8 +658,4 @@ export class MusicEngine {
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function clampInt(v: number, min: number, max: number): number {
-  return v < min ? min : v > max ? max : v;
 }

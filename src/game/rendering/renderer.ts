@@ -372,7 +372,7 @@ export class GameRenderer {
     ctx.translate(screen.x + w / 2, sy);
     ctx.scale(player.facingRight ? 1 : -1, 1);
     ctx.translate(-w / 2, 0);
-    drawRunner(ctx, char, w, h, motion.pose);
+    drawRunner(ctx, char, w, h, motion.pose, camera.isReducedMotion());
     // The ninja's blade now belongs to the same articulated hand as every
     // other prop. A second renderer-only sword used to float above that hand.
 

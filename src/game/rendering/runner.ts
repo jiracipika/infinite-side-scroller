@@ -1,3 +1,5 @@
+import { signatureFor } from '../data/signatures';
+import { drawMark } from './signature-mark';
 import type { CharacterDef } from '../data/characters';
 import { drawCharacterArt, resolveSpringScale, resolveTumbleRotation, type CharacterArtPose } from './character-art';
 import { preferredArtStyle } from './sprite-sheet';
@@ -15,19 +17,31 @@ const scarf: Record<string, string> = {
   marionette: '#ffe7ac', dorian: '#a8daff', onyx: '#e1eeff', mortimer: '#aeffbe', grimshaw: '#ff794a',
 };
 
-export function drawRunner(ctx: CanvasRenderingContext2D, hero: CharacterDef, w: number, h: number, pose: CharacterArtPose) {
+export function drawRunner(ctx: CanvasRenderingContext2D, hero: CharacterDef, w: number, h: number, pose: CharacterArtPose, reduced = false) {
+  const style = signatureFor(hero.id);
+  const flying = pose.airborne && !pose.dashing;
+  if (flying && !reduced) {
+    drawMark(ctx, hero.id, -4, h * .86, .77);
+    drawMark(ctx, hero.id, -11, h * .96, .43);
+  }
   if (preferredArtStyle(hero.id) !== 'fullart') {
     drawCharacterArt(ctx, hero, w, h, pose);
     return;
   }
   const ink = '#100f25', trim = scarf[hero.id] ?? hero.specialColor, coat = hero.id === 'onyx' ? '#46446b' : hero.bodyColor;
-  const stride = pose.airborne ? 2 : pose.dashing ? -2 : pose.stride ?? 0;
+  const ascent = Math.max(-1, Math.min(1, -(pose.verticalVelocity ?? 0) / 320));
+  const stride = flying ? style.lift * (.8 + ascent * .18) : pose.dashing ? -2 : pose.stride ?? 0;
+  // Fast fighters extend early. Heavy fighters follow through later.
+  const phase = pose.melee || pose.ranged || 0;
+  const swing = Math.sin(Math.PI * Math.pow(phase, 1.35 - style.reach * .075));
+  const lean = reduced ? 0 : (flying ? style.lean * (.65 + .35 * ascent) : 0)
+    + swing * (pose.melee ? .1 + style.reach * .014 : -.012 * style.reach);
   const spring = resolveSpringScale(pose);
   ctx.save();
   ctx.translate(w / 2, h);
   ctx.scale(w / 28 * spring.scaleX, h / 36 * spring.scaleY);
   ctx.translate(0, -17);
-  ctx.rotate(resolveTumbleRotation(1, pose.tumble ?? 0) + (pose.dashing ? .32 : 0));
+  ctx.rotate(resolveTumbleRotation(1, pose.tumble ?? 0) + (pose.dashing ? .32 : lean));
   ctx.translate(0, -19);
   ctx.lineJoin = 'round';
   ctx.lineWidth = 2;
@@ -55,7 +69,7 @@ export function drawRunner(ctx: CanvasRenderingContext2D, hero: CharacterDef, w:
   }
   shape(coat, [-6,17, 6,17, 9,29, -9,29]);
   oval(-8-stride,24,3,3,coat);
-  oval(9+(pose.melee || pose.ranged ? 6 : stride),23,3,3,trim);
+  oval(9 + (swing ? swing * style.reach : stride), 23 - swing * style.lift, 3, 3, swing ? style.color : trim);
   oval(0,19,9,2.5,trim);
   oval(0,11,12,10,coat);
   switch (crests[hero.id]) {

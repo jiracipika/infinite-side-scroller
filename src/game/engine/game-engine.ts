@@ -1,3 +1,4 @@
+import { drawMark } from '../rendering/signature-mark';
 /**
  * Main game engine — ties everything together.
  * Manages the game loop, updates all systems, and renders each frame.
@@ -1085,7 +1086,7 @@ export class GameEngine {
       if (cmd.jumpPressed && this.player.onGround) {
         this.player.vy = tuning.jumpVelocity;
         this.player.onGround = false;
-        this.sfx.play("jump");
+        this.sfx.play("jump", 1, this.player.characterId);
       }
 
       this.player.vy += tuning.gravity * dt;
@@ -2011,7 +2012,7 @@ export class GameEngine {
         `${character.specialName.toUpperCase()}!`,
         character.specialColor,
       );
-      this.sfx.play("powerup");
+      this.sfx.play("special", 1, this.player.characterId);
     }
 
     if (this.specialActiveRemaining <= 0) return;
@@ -2193,7 +2194,11 @@ export class GameEngine {
       if (this.autoRun) {
         this.input.setAutoAttack(this.hasEnemyInEngagementRange());
       }
+      const previousShot = this.player.shotSequence;
       this.player.update(dt, this.input, groundY, platforms);
+      if (this.player.shotSequence !== previousShot) {
+        this.sfx.play("shot", .72, this.player.characterId);
+      }
 
       // Landing particles + SFX — intensity scales with fall speed so hops
       // stay subtle and long falls land with weight.
@@ -2214,7 +2219,7 @@ export class GameEngine {
       const jumpKind = this.player.consumeJumpKind();
       if (jumpKind === "ground") {
         this.particles.spawnJumpDust(this.player.centerX, this.player.bottom);
-        this.sfx.play("jump");
+        this.sfx.play("jump", 1, this.player.characterId);
       } else if (jumpKind === "wall") {
         this.particles.spawnWallJumpPuff(
           this.player.centerX,
@@ -2222,11 +2227,11 @@ export class GameEngine {
           this.player.facingRight,
         );
         this.camera.shake(1.1, 0.08);
-        this.sfx.play("jump");
+        this.sfx.play("jump", 1, this.player.characterId);
       } else if (jumpKind === "double") {
         this.particles.spawnAirJump(this.player.centerX, this.player.centerY);
         this.camera.shake(1.3, 0.09);
-        this.sfx.play("doubleJump");
+        this.sfx.play("doubleJump", 1, this.player.characterId);
       }
 
       // Wall-slide scuff: continuous contact feedback while sliding. Small
@@ -2277,6 +2282,7 @@ export class GameEngine {
     // Detect a new melee swing (false→true transition) and clear the
     // already-hit set so each enemy can be struck by the fresh swing.
     if (this.player.meleeActive && !this.meleeWasActive) {
+      this.sfx.play("melee", .85, this.player.characterId);
       this.meleeAlreadyHitIds.clear();
     }
     this.meleeWasActive = this.player.meleeActive;
@@ -3043,15 +3049,11 @@ export class GameEngine {
         }
       }
 
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(sx, sy, p.radius, 0, Math.PI * 2);
-      ctx.fill();
-      // Glow
       ctx.fillStyle = p.glowColor;
       ctx.beginPath();
       ctx.arc(sx, sy, p.radius + 3, 0, Math.PI * 2);
       ctx.fill();
+      drawMark(ctx, this.player.characterId, sx, sy, Math.max(.88, p.radius / 5), Math.sign(p.vx) || 1);
 
       // Magic bolt inner core — bright purple-white center.
       if (p.isMagicBolt) {
@@ -3066,14 +3068,12 @@ export class GameEngine {
       for (const p of this.remoteProjectiles) {
         const sx = p.x - this.camera.renderX;
         const sy = p.y - this.camera.renderY;
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(sx, sy, p.radius, 0, Math.PI * 2);
-        ctx.fill();
         ctx.fillStyle = p.glowColor;
         ctx.beginPath();
         ctx.arc(sx, sy, p.radius + 3, 0, Math.PI * 2);
         ctx.fill();
+        drawMark(ctx, this.remotePlayer?.characterId ?? 'knight', sx, sy,
+          Math.max(.88, p.radius / 5), Math.sign(p.vx) || 1);
       }
     }
 
@@ -3202,6 +3202,16 @@ export class GameEngine {
     // (Dash trail moved to particles: spawnDashGhost afterimages + burst in
     // the update pass replace the old single static translucent box here.)
 
+    if (this.specialActiveRemaining > 0) {
+      const radius = 92 + this.specialPulseIndex * 18;
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6;
+        drawMark(ctx, this.player.characterId,
+          this.player.centerX - this.camera.renderX + Math.cos(angle) * radius,
+          this.player.centerY - this.camera.renderY + Math.sin(angle) * radius, .94);
+      }
+    }
+
     // Melee swing arc — drawn as a white/cyan semi-transparent arc in front
     // of the player during the active swing window. The arc sweeps based on
     // swing progress so it reads as a slashing motion rather than a static box.
@@ -3278,6 +3288,8 @@ export class GameEngine {
     const currentAngle = startAngle + dir * sweepSpan * progress;
 
     ctx.save();
+    drawMark(ctx, character.id, px + radius * Math.cos(currentAngle),
+      py + radius * Math.sin(currentAngle), 1.2, dir);
     // Outer glow arc — wider, lower opacity.
     ctx.strokeStyle = glow;
     ctx.lineWidth = 14;

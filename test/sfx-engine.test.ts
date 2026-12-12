@@ -137,14 +137,14 @@ describe('landingGainScale + per-call gain scale', () => {
 describe('SfxName inventory (source contract)', () => {
   const src = readFileSync(new URL('../src/game/audio/sfx.ts', import.meta.url), 'utf8');
 
-  it('pins the full 15-sound inventory', () => {
+  it('pins the full 18-sound inventory', () => {
     const union = src.match(/export type SfxName =([\s\S]*?);/)![1];
     const names = [...union.matchAll(/\| "(\w+)"/g)].map((m) => m[1]);
-    assert.equal(names.length, 15, `expected 15 SfxName entries, found ${names.length}`);
+    assert.equal(names.length, 18, `expected 18 SfxName entries, found ${names.length}`);
     assert.deepEqual([...names].sort(), [
       'click', 'coin', 'comboTier', 'damage', 'doubleJump', 'enemyDefeat',
       'gameOver', 'jump', 'land', 'levelComplete', 'powerup', 'purchase',
-      'redeemReject', 'redeemSuccess', 'shieldBreak',
+      'redeemReject', 'redeemSuccess', 'shieldBreak', 'shot', 'melee', 'special',
     ].sort());
   });
 
