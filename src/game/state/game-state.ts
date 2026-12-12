@@ -83,6 +83,7 @@ export interface GameStats {
   /** Current value for the active objective (distance, coins, or defeats). */
   levelProgress?: number;
   levelObjective?: 'distance' | 'coins' | 'kills';
+  canMelee?: boolean;
   specialName?: string;
   specialCooldownRemaining?: number;
   specialCooldownTotal?: number;

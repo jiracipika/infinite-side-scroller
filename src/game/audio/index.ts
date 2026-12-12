@@ -108,3 +108,9 @@ export function playPurchase(): void {
     /* audio must never break an interaction */
   }
 }
+
+export function playMovePreview(move: 'jump' | 'melee' | 'shot', characterId: string): void {
+  const sfx = getSfxEngine();
+  sfx.resume();
+  sfx.play(move, .8, characterId);
+}

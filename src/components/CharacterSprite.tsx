@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, type FC } from "react";
 import { getCharacterById } from "@/game/data/characters";
+import { drawRunner } from '@/game/rendering/runner';
+import { drawMark } from '@/game/rendering/signature-mark';
+import { preferredArtStyle } from '@/game/rendering/sprite-sheet';
 import { drawCharacterArt } from "@/game/rendering/character-art";
 import { characterPreviewPose, type CharacterPreviewAction } from '@/game/rendering/character-performance';
 import { characterPreviewBounds, characterStageBounds, fitCharacterPreview } from '@/game/rendering/character-framing';
@@ -44,7 +47,11 @@ const CharacterSprite: FC<CharacterSpriteProps> = ({
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
-    const boundsForPreview = () => stableFraming
+    const compact = () => stableFraming && preferredArtStyle(character.id) === 'fullart';
+    const boundsForPreview = () => compact()
+      ? { left: -character.width * .44, top: -character.height * .58,
+          right: character.width * 1.65, bottom: character.height * 1.12 }
+      : stableFraming
       ? characterStageBounds(character)
       : characterPreviewBounds(character, previewAction, animated);
     let framing = fitCharacterPreview(boundsForPreview(), size);
@@ -62,7 +69,21 @@ const CharacterSprite: FC<CharacterSpriteProps> = ({
       ctx.fill();
       ctx.translate(facingRight ? x : size - x, y);
       ctx.scale(facingRight ? scale : -scale, scale);
-      drawCharacterArt(ctx, character, character.width, character.height, characterPreviewPose(character, time, previewAction));
+      const pose = characterPreviewPose(character, time, previewAction);
+      if (compact()) {
+        const { width, height, id } = character;
+        const phase = Math.min(1, (time % 1.5) / .95);
+        const lift = pose.airborne ? height * 1.25 * phase * (1 - phase) : 0;
+        ctx.translate(0, -lift);
+        drawRunner(ctx, character, width, height, pose, reduced());
+        const strike = pose.melee || pose.ranged || 0;
+        if (strike > 0) {
+          const reach = pose.melee ? Math.sin(strike * Math.PI) : strike;
+          drawMark(ctx, id, width * (1 + .44 * reach), height * (.38 + .2 * strike), .85);
+        }
+      } else {
+        drawCharacterArt(ctx, character, character.width, character.height, pose);
+      }
       ctx.restore();
     };
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');

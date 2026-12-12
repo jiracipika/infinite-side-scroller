@@ -1830,6 +1830,8 @@ export default function Home() {
       )}
       {state === "playing" && (
         <TouchControls
+          canMelee={stats.canMelee}
+          specialCooldown={stats.specialCooldownRemaining}
           canCarry={multiplayerSession !== null}
           hapticsEnabled={settings.hapticsEnabled}
           layout={settings.touchControlLayout}

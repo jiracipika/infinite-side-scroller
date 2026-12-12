@@ -26,6 +26,8 @@ interface TouchControlsProps {
   /** Carrying a teammate only exists in co-op (the engine ignores the input
    *  without a remote player), so the button is only offered then. */
   canCarry?: boolean;
+  canMelee?: boolean;
+  specialCooldown?: number;
   forceVisible?: boolean;
   hapticsEnabled?: boolean;
   layout?: TouchControlLayout;
@@ -38,6 +40,8 @@ const TouchControls: FC<TouchControlsProps> = ({
   channel = 'game-input',
   compact = false,
   canCarry = false,
+  canMelee = true,
+  specialCooldown = 0,
   forceVisible = false,
   hapticsEnabled = true,
   layout = 'standard',
@@ -228,7 +232,11 @@ const TouchControls: FC<TouchControlsProps> = ({
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 'calc(100vw - 190px)', gap: compact ? 8 : 10 }}>
           <TouchBtn active={specialHeld} onStart={startSpecial} onEnd={endSpecial}
             size={compact ? 'xs' : 'sm'} controlSize={controlSize} compact={compact}
-            tint="cyan" aria-label="Special attack"><Icon name="sparkle" size={22} /></TouchBtn>
+            tint="cyan" aria-label="Special attack" description={specialCooldown > 0 ? `Special ready in ${Math.ceil(specialCooldown)} seconds` : 'Ready'}>
+            {specialCooldown > 0
+              ? <strong style={{ color: '#f4f2ed', fontVariantNumeric: 'tabular-nums' }}>{Math.ceil(specialCooldown)}s</strong>
+              : <Icon name="sparkle" size={22} />}
+          </TouchBtn>
           <TouchBtn
             active={dashHeld}
             onStart={startDash}
@@ -253,7 +261,7 @@ const TouchControls: FC<TouchControlsProps> = ({
           >
             <Icon name="shot" size={22} />
           </TouchBtn>
-          <TouchBtn
+          {canMelee && <TouchBtn
             active={meleeHeld}
             onStart={startMelee}
             onEnd={endMelee}
@@ -264,7 +272,7 @@ const TouchControls: FC<TouchControlsProps> = ({
             aria-label="Melee slash"
           >
             <Icon name="sword" size={22} />
-          </TouchBtn>
+          </TouchBtn>}
           {canCarry && (
             <TouchBtn
               active={carryHeld}
@@ -388,6 +396,7 @@ const MovementPad: FC<MovementPadProps> = ({ direction, onDirectionChange, contr
 /* ── Touch Button ───────────────────────────────────────────── */
 
 interface TouchBtnProps {
+  description?: string;
   active: boolean;
   onStart: () => void;
   onEnd: () => void;
@@ -415,7 +424,7 @@ const TINTS = {
 };
 
 const TouchBtn: FC<TouchBtnProps> = ({
-  active, onStart, onEnd, size, controlSize, compact, tint, children, 'aria-label': ariaLabel,
+  active, description, onStart, onEnd, size, controlSize, compact, tint, children, 'aria-label': ariaLabel,
 }) => {
   const activePointerRef = useControlPointer();
   const dim = resolveTouchButtonDimension(size, controlSize, compact);
@@ -446,6 +455,7 @@ const TouchBtn: FC<TouchBtnProps> = ({
     <button
       type="button"
       aria-label={ariaLabel}
+      aria-description={description}
       aria-pressed={active}
       style={{
         width: dim,

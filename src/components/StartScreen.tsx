@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useGameStore } from "./GameStore";
 import {
+  playMovePreview,
   playUiClick,
   playUiClickOnAdjustKey,
   playRedeemSuccess,
@@ -716,6 +717,7 @@ const StartScreen: FC<Props> = ({
                 style={{ "--runner-accent": previewCharacter.specialColor } as CSSProperties}
               >
                 <CharacterSprite
+                  key={previewCharacter.id + previewAction}
                   characterId={previewCharacter.id}
                   size={162}
                   animated
@@ -742,7 +744,12 @@ const StartScreen: FC<Props> = ({
             <div className={styles.motionPreview} role="group" aria-label="Character movement preview">
               {PREVIEW_ACTIONS.map(({ id, label }) => (
                 <button key={id} type="button" aria-pressed={previewAction === id}
-                  onClick={() => setPreviewAction(id)}>
+                  onClick={() => {
+                    setPreviewAction(id);
+                    if (id === 'jump' || id === 'attack') {
+                      playMovePreview(id === 'jump' ? 'jump' : previewCharacter.hasMelee ? 'melee' : 'shot', previewCharacter.id);
+                    }
+                  }}>
                   {label}
                 </button>
               ))}

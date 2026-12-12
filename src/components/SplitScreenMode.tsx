@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FC, type RefObject } from 'react';
 import { GameEngine } from '@/game';
 import TouchControls from './TouchControls';
-import { Icon } from './Icon';
 import { loadSelectedCharacter } from '@/game/data/characters';
 import { MP_TICK_MS } from '@/game/multiplayer/config';
 import { useGameStore } from './GameStore';
@@ -11,6 +10,8 @@ import { playUiClick } from '@/game/audio';
 import type { TouchControlLayout, TouchControlSize } from '@/game/state/game-state';
 
 interface LocalStats {
+  canMelee?: boolean;
+  specialCooldownRemaining?: number;
   score: number;
   distance: number;
   health: number;
@@ -131,10 +132,10 @@ const SplitScreenMode: FC<Props> = ({ seed, onExit }) => {
     bottomGameRef.current = bottomGame;
 
     topGame.onStatsUpdate = (s) => {
-      setTopStats({ score: s.score, distance: s.distance, health: s.health, maxHealth: s.maxHealth });
+      setTopStats({ score: s.score, distance: s.distance, health: s.health, maxHealth: s.maxHealth, canMelee: s.canMelee, specialCooldownRemaining: s.specialCooldownRemaining });
     };
     bottomGame.onStatsUpdate = (s) => {
-      setBottomStats({ score: s.score, distance: s.distance, health: s.health, maxHealth: s.maxHealth });
+      setBottomStats({ score: s.score, distance: s.distance, health: s.health, maxHealth: s.maxHealth, canMelee: s.canMelee, specialCooldownRemaining: s.specialCooldownRemaining });
     };
     topGame.onGameOver = () => {
       setTopDead(true);
@@ -397,6 +398,8 @@ const SplitPane: FC<{
       {touchChannel && (
         <TouchControls
           canCarry
+          canMelee={stats.canMelee}
+          specialCooldown={stats.specialCooldownRemaining}
           channel={touchChannel}
           compact
           hapticsEnabled={hapticsEnabled}
@@ -443,7 +446,7 @@ const SPLIT_PILL_STYLE: CSSProperties = {
 };
 
 const SplitHud: FC<{ label: string; stats: LocalStats }> = ({ label, stats }) => {
-  const hearts = Array.from({ length: stats.maxHealth }, (_, i) => i < stats.health);
+  const hp = Math.max(0, Math.min(stats.health, stats.maxHealth));
   return (
     <div
       style={{
@@ -479,16 +482,11 @@ const SplitHud: FC<{ label: string; stats: LocalStats }> = ({ label, stats }) =>
         >
           {stats.distance}m
         </div>
-        <div aria-label={`${stats.health} of ${stats.maxHealth} hearts`} style={{ ...SPLIT_PILL_STYLE, display: 'flex', gap: 3 }}>
-          {hearts.map((alive, i) => (
-            <Icon
-              key={i}
-              name="heart"
-              filled
-              size={12}
-              style={{ color: alive ? '#ff7166' : 'rgba(244, 242, 237, 0.28)' }}
-            />
-          ))}
+        <div aria-label={`Health ${hp} of ${stats.maxHealth}`} style={{ ...SPLIT_PILL_STYLE, display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+          HP {hp}/{stats.maxHealth}
+          <span style={{ width: 44, height: 6, background: '#514360', borderRadius: 3, overflow: 'hidden' }}>
+            <span style={{ display: 'block', height: '100%', background: '#ff7166', width: `${100 * hp / Math.max(1, stats.maxHealth)}%` }} />
+          </span>
         </div>
       </div>
     </div>

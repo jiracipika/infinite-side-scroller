@@ -87,6 +87,7 @@ const HUD: FC<Props> = ({ stats, settings }) => {
 
   const specialActive =
     stats.specialActiveRemaining !== undefined && stats.specialActiveRemaining > 0;
+  const specialReady = !specialActive && (stats.specialCooldownRemaining ?? 0) <= 0;
   const specialFillPct = specialActive
     ? 100
     : stats.specialName && stats.specialCooldownTotal
@@ -222,12 +223,12 @@ const HUD: FC<Props> = ({ stats, settings }) => {
             {stats.specialName && stats.specialCooldownTotal && (
               <div
                 className={styles.specialPanel}
-                aria-label={`${stats.specialName}: ${specialActive ? 'active' : `${Math.ceil(stats.specialCooldownRemaining ?? 0)} seconds until ready`}`}
+                aria-label={`${stats.specialName}: ${specialActive ? 'active' : specialReady ? 'ready' : `${Math.ceil(stats.specialCooldownRemaining ?? 0)} seconds until ready`}`}
               >
                 <div className={styles.specialHeader}>
                   <span className={styles.specialName}>{stats.specialName}</span>
-                  <span className={specialActive ? styles.specialTimeActive : styles.specialTime}>
-                    {specialActive ? 'NOW' : `${Math.ceil(stats.specialCooldownRemaining ?? 0)}s`}
+                  <span className={specialActive || specialReady ? styles.specialTimeActive : styles.specialTime}>
+                    {specialActive ? 'NOW' : specialReady ? 'READY' : `${Math.ceil(stats.specialCooldownRemaining ?? 0)}s`}
                   </span>
                 </div>
                 <div aria-hidden="true" className={styles.specialTrack}>

@@ -316,6 +316,7 @@ export class GameEngine {
     levelTarget?: number;
     levelProgress?: number;
     levelObjective?: "distance" | "coins" | "kills";
+    canMelee?: boolean;
     specialName?: string;
     specialCooldownRemaining?: number;
     specialCooldownTotal?: number;
@@ -2917,6 +2918,7 @@ export class GameEngine {
       comboTimeRemaining: this.comboTimer > 0 ? this.comboTimer : 0,
       enemiesDefeated: this.enemiesDefeated,
       dayPhase: this.getDayPhase(),
+      canMelee: this.player.hasMeleeWeapon,
       specialName: getCharacterById(this._characterId).specialName,
       specialCooldownRemaining: this.specialCooldownRemaining,
       specialCooldownTotal: getCharacterById(this._characterId).specialCooldown,
