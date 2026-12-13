@@ -90,8 +90,8 @@ Solo accepts either column. In local split-screen each column controls one runne
 | Special | V | M |
 | Carry teammate | F | Down or L |
 
-Solo also supports Z to shoot and X to dash. The default detailed portraits use
-compact in-run sprites. Explicit Pixel and Ink choices keep their own sprites.
+Solo also supports Z to shoot and X to dash. The default detailed characters appear in both
+previews and gameplay. Explicit Pixel and Ink choices keep their own sprites.
 
 ## Mobile controls
 
